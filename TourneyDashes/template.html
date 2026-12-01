@@ -60,9 +60,10 @@ a[href], button { cursor: pointer; }
 .cp.ok { color: var(--up); border-color: var(--up); }
 .cp { font: inherit; color: var(--gold-soft); background: #f2c14e0d; border: 1px solid #f2c14e66; border-radius: 6px; padding: 0 6px; cursor: pointer; }
 
-/* Арт турнира над карточкой «Турнир»: занимает свободную высоту */
-.art { flex: 1 1 0; min-height: 70px; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 6px 24px #0007;
-  background: center / cover no-repeat; }
+/* Арт вписывается в свободную высоту колонки с сохранением пропорций. */
+.art { position: relative; flex: 1 1 0; min-height: 70px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--panel); box-shadow: 0 6px 24px #0007; }
+.art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
 .pay i { font-style: italic; }
 .pay .hint { color: var(--muted); font-size: .85em; }
 .left > .card { flex: none; }
@@ -124,7 +125,8 @@ a[href], button { cursor: pointer; }
   h1 .dt { margin-left: .6em; }
   main { display: flex; flex-direction: column; gap: 10px; }
   .left { gap: 10px; }
-  .art { flex: none; height: 150px; }
+  .art { flex: none; min-height: 0; }
+  .art img { position: static; height: auto; }
   .info .v.addr { white-space: normal; }
   .pay { font-size: 14px; }
   .pay span { white-space: normal !important; }
@@ -140,7 +142,7 @@ a[href], button { cursor: pointer; }
 </header>
 <main>
   <div class="left">
-    <div class="art" id="art"></div>
+    <div class="art" id="art"><img alt=""></div>
     <section class="card">
       <h2>Турнир</h2>
       <div class="qual" id="qual"></div>
@@ -172,7 +174,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 const I = D.info, P = D.players;
 
 $("h1").innerHTML = esc(D.title) + (D.event ? '<span class="ev">' + esc(D.event) + "</span>" : "") + '<span class="dt">' + esc(D.date) + "</span>";
-if (D.art) $("art").style.backgroundImage = 'url("../' + D.art + '")';
+if (D.art) $("art").querySelector("img").src = "../" + D.art;
 else $("art").remove();
 $("built").textContent = "данные собраны " + D.built;
 
