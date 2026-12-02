@@ -12,19 +12,11 @@
     },
     {
       "id": "2026-12-11",
-      "title": "Premodern",
-      "event": "Friday Night Magic",
-      "date": "11.12.26",
-      "cap": 49,
       "art": "art/fnm.jpg",
       "csv": "$PREMODERN_CSV_2026_12_11"
     },
     {
       "id": "2026-12-13",
-      "title": "Premodern",
-      "event": "Premodern Finals 2026",
-      "date": "13.12.26",
-      "cap": 16,
       "art": "art/greed.jpg",
       "csv": "$PREMODERN_CSV_2026_12_13"
     }
