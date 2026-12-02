@@ -174,12 +174,19 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const I = D.info, P = D.players;
 
-$("h1").innerHTML = esc(D.title) + (D.event ? '<span class="ev">' + esc(D.event) + "</span>" : "") + '<span class="dt">' + esc(D.date) + "</span>";
+$("h1").innerHTML = esc(D.title) +
+  (D.event ? '<span class="ev">' + esc(D.event) + "</span>" : "") +
+  (D.date ? '<span class="dt">' + esc(D.date) + "</span>" : "");
 if (D.art) $("art").querySelector("img").src = "../" + D.art;
 else $("art").remove();
 $("built").textContent = "данные собраны " + D.built;
 
-$("qual").innerHTML = esc(I.qual) + (I.slots ? " <b>· " + esc(I.slots) + "</b>" : "");
+const qual = $("qual");
+if (I.qual || I.slots) {
+  qual.innerHTML = esc(I.qual || "") + (I.slots ? "<b>" + (I.qual ? " · " : "") + esc(I.slots) + "</b>" : "");
+} else {
+  qual.remove();
+}
 $("info").innerHTML =
   (I.address ? '<span class="k">Где</span><span class="v addr" title="' + esc(I.address) + '">' + esc(I.address).replace(/(д|стр|корп)\. /g, "$1.&nbsp;") + "</span>" : "") +
   (I.when ? '<span class="k">Когда</span><span class="v">' + esc(I.when) + "</span>" : "") +

@@ -4,6 +4,7 @@
 Секреты приходят из SECRETS_JSON (весь набор секретов репо) или из обычных переменных окружения.
 """
 import csv
+import html
 import io
 import json
 import os
@@ -85,6 +86,7 @@ def parse_fixed_main(rows):
         return re.sub(r"\s+", " ", cell(rows[row_number - 1], 4))
 
     qual, slots = qualifier(value(1))
+    date = value(7)
     banks = re.sub(r"\s*по номеру.*$", "", value(16), flags=re.I)
     telegram = value(20)
     return {
@@ -92,7 +94,8 @@ def parse_fixed_main(rows):
         "slots": slots,
         "logo": value(3),
         "address": value(5),
-        "when": " ".join(filter(None, (value(7), value(8)))),
+        "date": date,
+        "when": " ".join(filter(None, (date, value(8)))),
         "price": re.sub(r"\s*₽", " ₽", value(10)),
         "format": value(12),
         "prizes": value(14),
@@ -159,6 +162,15 @@ def parse_legacy_main(rows):
     return info
 
 
+def parse_capacity(rows, event_id):
+    """Лимит мест — последнее положительное целое число в Main!A2:A."""
+    for row in reversed(rows[1:]):
+        value = cell(row, 0)
+        if re.fullmatch(r"[0-9]+", value) and int(value) > 0:
+            return int(value)
+    raise SystemExit(f"{event_id}: нет номера места в Main!A2:A")
+
+
 def parse_players(rows):
     """Main!F2:G — отсортированные участники и флаг оплаты."""
     players = []
@@ -214,20 +226,27 @@ def main():
 
     for t in cfg["tourneys"]:
         rows = fetch_csv(secret(t["csv"]))
-        info = parse_legacy_main(rows) if t.get("legacy_main") else parse_fixed_main(rows)
+        if t.get("legacy_main"):
+            info = parse_legacy_main(rows)
+            title, event, date, cap = t["title"], t.get("event", ""), t["date"], t["cap"]
+        else:
+            info = parse_fixed_main(rows)
+            title, event, date = info.pop("qual"), "", info.pop("date")
+            cap = parse_capacity(rows, t["id"])
         players = parse_players(rows)
         art = t.get("art", "")
         if info.get("logo"):
             art = download_logo(info["logo"], out, t["id"]) or art
-        data = {"title": t["title"], "event": t.get("event", ""), "date": t["date"], "cap": t["cap"], "art": art,
+        data = {"title": title, "event": event, "date": date, "cap": cap, "art": art,
                 "built": built, "info": info, "players": players}
         page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
-        page = page.replace("<title>Турнир</title>", f"<title>{t['title']} {t['date']}</title>")
+        page_title = " ".join(filter(None, (title, date))) or "Турнир"
+        page = page.replace("<title>Турнир</title>", f"<title>{html.escape(page_title)}</title>")
         d = out / t["id"]
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page, encoding="utf-8")
         n = len(players)
-        print(f"{t['id']}: {n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}")
+        print(f"{t['id']}: {n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}, лимит {cap}")
 
 
 if __name__ == "__main__":
