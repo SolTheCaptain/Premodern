@@ -181,6 +181,9 @@ $("built").textContent = "данные собраны " + D.built;
 $("qual").innerHTML = esc(I.qual) + (I.slots ? " <b>· " + esc(I.slots) + "</b>" : "");
 $("info").innerHTML =
   (I.address ? '<span class="k">Где</span><span class="v addr" title="' + esc(I.address) + '">' + esc(I.address).replace(/(д|стр|корп)\. /g, "$1.&nbsp;") + "</span>" : "") +
+  (I.when ? '<span class="k">Когда</span><span class="v">' + esc(I.when) + "</span>" : "") +
+  (I.format ? '<span class="k">Формат</span><span class="v">' + esc(I.format) + "</span>" : "") +
+  (I.prizes ? '<span class="k">Призы</span><span class="v">' + esc(I.prizes) + "</span>" : "") +
   (I.price ? '<span class="k">Участие</span><span class="v price">' + esc(I.price) + "</span>" : "");
 
 const pay = [];
@@ -198,7 +201,7 @@ document.querySelectorAll(".cp").forEach(b => b.onclick = () => {
   });
 });
 
-if (I.tg) $("note").innerHTML = 'Фамилия/имя Насте в <a href="' + esc(I.tg) + '" target="_blank">телеграм</a>';
+if (I.tg) $("note").innerHTML = 'Фамилия/имя Насте в <a href="' + esc(I.tg) + '" target="_blank" rel="noopener">телеграм</a>';
 else $("note").remove();
 
 const reg = P.length, paid = P.filter(p => p[1]).length, cap = D.cap;
