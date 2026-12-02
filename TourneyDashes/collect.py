@@ -60,16 +60,53 @@ def plural(n, one, few, many):
     return many
 
 
-def parse(rows):
-    """Лист Main: E — инфа о турнире, F:G — участники по алфавиту и оплата."""
-    head = rows[0] if rows else []
+def qualifier(value):
+    match = re.match(r"(.*?)\s*\((\d+)\s*slots?\)\s*$", value, re.I)
+    if not match:
+        return value, ""
+    name, count = match.group(1), int(match.group(2))
+    return name, f"{count} {plural(count, 'слот', 'слота', 'слотов')}"
 
-    # Квалификация: "Finals'26 Qualifier (2 slots)" -> "Finals'26 Qualifier", "2 слота"
-    qual, slots = cell(head, 4), ""
-    m = re.match(r"(.*?)\s*\((\d+)\s*slots?\)\s*$", qual, re.I)
-    if m:
-        qual, n = m.group(1), int(m.group(2))
-        slots = f"{n} {plural(n, 'слот', 'слота', 'слотов')}"
+
+def format_phone(value):
+    digits = re.sub(r"\D", "", value)
+    if len(digits) != 11:
+        return value
+    if digits[0] in "78":
+        digits = "7" + digits[1:]
+    return f"+{digits[0]} {digits[1:4]} {digits[4:7]}-{digits[7:9]}-{digits[9:11]}"
+
+
+def parse_fixed_main(rows):
+    """Фиксированные ячейки листа Main, по эталону 11.12.2026."""
+    def value(row_number):
+        if row_number > len(rows):
+            return ""
+        return re.sub(r"\s+", " ", cell(rows[row_number - 1], 4))
+
+    qual, slots = qualifier(value(1))
+    banks = re.sub(r"\s*по номеру.*$", "", value(16), flags=re.I)
+    telegram = value(20)
+    return {
+        "qual": qual,
+        "slots": slots,
+        "logo": value(3),
+        "address": value(5),
+        "when": " ".join(filter(None, (value(7), value(8)))),
+        "price": re.sub(r"\s*₽", " ₽", value(10)),
+        "format": value(12),
+        "prizes": value(14),
+        "banks": re.sub(r"\s*/\s*", " / ", banks),
+        "phone": format_phone(value(17)),
+        "recipient": value(18),
+        "tg": telegram if re.match(r"https?://t\.me/", telegram) else "",
+        "cash": value(22),
+    }
+
+
+def parse_legacy_main(rows):
+    """Прежняя схема листа Main для архивных турниров."""
+    qual, slots = qualifier(cell(rows[0], 4) if rows else "")
 
     # Инфа из столбца E — до строки «Регистрация» (счётчики считаем сами)
     lines = []
@@ -111,9 +148,7 @@ def parse(rows):
         elif "по номеру" in low:
             info["banks"] = re.sub(r"\s*по номеру.*$", "", v, flags=re.I).replace("/", " / ")
         elif re.fullmatch(r"[\d\s+()\-]{10,}", v):
-            d = re.sub(r"\D", "", v)
-            d = "7" + d[1:] if len(d) == 11 and d[0] in "78" else d
-            info["phone"] = f"+{d[0]} {d[1:4]} {d[4:7]}-{d[7:9]}-{d[9:11]}" if len(d) == 11 else v
+            info["phone"] = format_phone(v)
             if i + 1 < len(lines):
                 info["recipient"] = lines[i + 1]
         elif re.match(r"https?://t\.me/", v):
@@ -121,12 +156,17 @@ def parse(rows):
         elif low.startswith("наличными"):
             info["cash"] = v
 
+    return info
+
+
+def parse_players(rows):
+    """Main!F2:G — отсортированные участники и флаг оплаты."""
     players = []
     for row in rows[1:]:
         name = cell(row, 5)
         if name:
             players.append([name, cell(row, 6).upper() == "TRUE"])
-    return info, players
+    return players
 
 
 def download_logo(src, out, event_id):
@@ -173,7 +213,9 @@ def main():
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
 
     for t in cfg["tourneys"]:
-        info, players = parse(fetch_csv(secret(t["csv"])))
+        rows = fetch_csv(secret(t["csv"]))
+        info = parse_legacy_main(rows) if t.get("legacy_main") else parse_fixed_main(rows)
+        players = parse_players(rows)
         art = t.get("art", "")
         if info.get("logo"):
             art = download_logo(info["logo"], out, t["id"]) or art
