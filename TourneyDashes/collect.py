@@ -32,20 +32,37 @@ def secret(value):
     return value
 
 
-def fetch_csv(src):
-    if os.path.exists(src):  # локальный файл для проверки
-        text = Path(src).read_text(encoding="utf-8")
+def csv_url(src, sheet_gid=None):
+    url = urlsplit(src)
+    if url.scheme != "https" or url.netloc != "docs.google.com":
+        if sheet_gid is not None:
+            raise SystemExit("Для Players нужна ссылка на Google Sheets")
+        return src
+
+    query = parse_qs(url.query)
+    sheet = re.fullmatch(r"/spreadsheets/d/([\w-]+)/edit/?", url.path)
+    if sheet:
+        gids = query.get("gid") or parse_qs(url.fragment).get("gid") or ["0"]
+        params = {"format": "csv", "gid": gids[0] if sheet_gid is None else sheet_gid}
+        return f"https://docs.google.com/spreadsheets/d/{sheet[1]}/export?" + urlencode(params)
+
+    if sheet_gid is None:
+        return src
+    if not re.fullmatch(r"/spreadsheets/d/(?:e/)?[\w-]+/(?:pub|export)/?", url.path):
+        raise SystemExit("Не удалось выбрать лист Players по ссылке Google Sheets")
+    query.pop("range", None)
+    query["gid"] = [str(sheet_gid)]
+    query["single"] = ["true"]
+    return url._replace(query=urlencode(query, doseq=True), fragment="").geturl()
+
+
+def fetch_csv(src, sheet_gid=None):
+    if sheet_gid is None and os.path.exists(src):  # локальный файл для проверки
+        text = Path(src).read_text(encoding="utf-8-sig")
     else:
-        url = urlsplit(src)
-        sheet = re.fullmatch(r"/spreadsheets/d/([\w-]+)/edit/?", url.path)
-        if url.scheme == "https" and url.netloc == "docs.google.com" and sheet:
-            gid = parse_qs(url.query).get("gid") or parse_qs(url.fragment).get("gid") or ["0"]
-            src = f"https://docs.google.com/spreadsheets/d/{sheet[1]}/export?" + urlencode(
-                {"format": "csv", "gid": gid[0]}
-            )
-        req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(csv_url(src, sheet_gid), headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=30) as r:
-            text = r.read().decode("utf-8")
+            text = r.read().decode("utf-8-sig")
     return list(csv.reader(io.StringIO(text)))
 
 
@@ -162,13 +179,13 @@ def parse_legacy_main(rows):
     return info
 
 
-def parse_capacity(rows, event_id):
-    """Лимит мест — последнее положительное целое число в Main!A2:A."""
+def finalist_capacity(rows, event_id):
+    """Финал: последнее число в столбце номеров Players!D2:D."""
     for row in reversed(rows[1:]):
-        value = cell(row, 0)
+        value = cell(row, 3)
         if re.fullmatch(r"[0-9]+", value) and int(value) > 0:
             return int(value)
-    raise SystemExit(f"{event_id}: нет номера места в Main!A2:A")
+    raise SystemExit(f"{event_id}: нет номера финалиста в Players!D2:D")
 
 
 def parse_players(rows):
@@ -225,14 +242,21 @@ def main():
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
 
     for t in cfg["tourneys"]:
-        rows = fetch_csv(secret(t["csv"]))
+        source = secret(t["csv"])
+        rows = fetch_csv(source)
         if t.get("legacy_main"):
             info = parse_legacy_main(rows)
             title, event, date, cap = t["title"], t.get("event", ""), t["date"], t["cap"]
         else:
             info = parse_fixed_main(rows)
             title, event, date = info.pop("qual"), "", info.pop("date")
-            cap = parse_capacity(rows, t["id"])
+            players_gid = t.get("players_gid")
+            if players_gid is None:
+                cap = len(rows) - 1
+                if cap < 1:
+                    raise SystemExit(f"{t['id']}: в Main нет строк регистрации")
+            else:
+                cap = finalist_capacity(fetch_csv(source, players_gid), t["id"])
         players = parse_players(rows)
         art = t.get("art", "")
         if info.get("logo"):
