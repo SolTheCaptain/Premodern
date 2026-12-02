@@ -18,7 +18,8 @@
     {
       "id": "2026-12-13",
       "art": "art/greed.jpg",
-      "csv": "$PREMODERN_CSV_2026_12_13"
+      "csv": "$PREMODERN_CSV_2026_12_13",
+      "players_gid": 68190529
     }
   ],
   "_end": "КОНЕЦ ФАЙЛА config.json"
