@@ -94,3 +94,229 @@ def qualifier(value):
     match = re.match(r"(.*?)\s*\((\d+)\s*slots?\)\s*$", value, re.I)
     if not match:
         return value, ""
+    name, count = match.group(1), int(match.group(2))
+    return name, f"{count} {plural(count, 'слот', 'слота', 'слотов')}"
+
+
+def format_phone(value):
+    digits = re.sub(r"\D", "", value)
+    if len(digits) != 11:
+        return value
+    if digits[0] in "78":
+        digits = "7" + digits[1:]
+    return f"+{digits[0]} {digits[1:4]} {digits[4:7]}-{digits[7:9]}-{digits[9:11]}"
+
+
+def format_price(value):
+    amount = re.fullmatch(r"([0-9][0-9\s]*)\s*₽", value)
+    if amount:
+        rubles = int(re.sub(r"\s+", "", amount[1]))
+        return f"{rubles:,} ₽".replace(",", "\u00a0")
+    return re.sub(r"\s*₽", " ₽", value)
+
+
+def parse_fixed_main(rows):
+    """Фиксированные ячейки листа Main, по эталону 11.12.2026."""
+    def value(row_number):
+        if row_number > len(rows):
+            return ""
+        return re.sub(r"\s+", " ", cell(rows[row_number - 1], 4))
+
+    qual, slots = qualifier(value(1))
+    date = value(7)
+    banks = re.sub(r"\s*по номеру.*$", "", value(16), flags=re.I)
+    telegram = value(20)
+    return {
+        "qual": qual,
+        "slots": slots,
+        "logo": value(3),
+        "address": value(5),
+        "date": date,
+        "when": " ".join(filter(None, (date, value(8)))),
+        "price": format_price(value(10)),
+        "format": value(12),
+        "banks": re.sub(r"\s*/\s*", " / ", banks),
+        "phone": format_phone(value(17)),
+        "recipient": value(18),
+        "tg": telegram if re.match(r"https?://t\.me/", telegram) else "",
+        "cash": value(22),
+    }
+
+
+def parse_legacy_main(rows):
+    """Прежняя схема листа Main для архивных турниров."""
+    qual, slots = qualifier(cell(rows[0], 4) if rows else "")
+
+    # Инфа из столбца E — до строки «Регистрация» (счётчики считаем сами)
+    lines = []
+    for row in rows[1:]:
+        v = cell(row, 4)
+        if v.lower().startswith("регистрация"):
+            break
+        if v:
+            lines.append(re.sub(r"\s+", " ", v))
+
+    info = {"qual": qual, "slots": slots, "address": "", "price": "", "banks": "",
+            "phone": "", "recipient": "", "tg": "", "cash": ""}
+    sections = {}
+    labels = {"лого", "где", "когда", "участие", "формат", "призы", "оплата"}
+    if lines and lines[0].rstrip(":").casefold() in labels:
+        label = ""
+        for line in lines:
+            key = line.rstrip(":").casefold()
+            if key in labels:
+                label = key
+                sections.setdefault(label, [])
+            elif label:
+                sections[label].append(line)
+
+        for key, field in (("лого", "logo"), ("где", "address"), ("когда", "when"),
+                           ("формат", "format"), ("призы", "prizes")):
+            info[field] = " ".join(sections.get(key, []))
+        info["price"] = re.sub(r"\s*₽", " ₽", " ".join(sections.get("участие", [])))
+        lines = sections.get("оплата", [])
+    else:
+        if lines:
+            info["address"] = re.sub(r"^г\.\s*", "", lines[0])
+        lines = lines[1:]
+
+    for i, v in enumerate(lines):
+        low = v.lower()
+        if low.startswith("участие"):
+            info["price"] = v[len("участие"):].strip().replace("₽", " ₽").replace("  ", " ")
+        elif "по номеру" in low:
+            info["banks"] = re.sub(r"\s*по номеру.*$", "", v, flags=re.I).replace("/", " / ")
+        elif re.fullmatch(r"[\d\s+()\-]{10,}", v):
+            info["phone"] = format_phone(v)
+            if i + 1 < len(lines):
+                info["recipient"] = lines[i + 1]
+        elif re.match(r"https?://t\.me/", v):
+            info["tg"] = v
+        elif low.startswith("наличными"):
+            info["cash"] = v
+
+    return info
+
+
+def finalist_capacity(rows, event_id):
+    """Финал: последнее число в столбце номеров Players!D2:D."""
+    for row in reversed(rows[1:]):
+        value = cell(row, 3)
+        if re.fullmatch(r"[0-9]+", value) and int(value) > 0:
+            return int(value)
+    raise SystemExit(f"{event_id}: нет номера финалиста в Players!D2:D")
+
+
+def parse_players(rows):
+    """Main!F2:G — отсортированные участники и флаг оплаты."""
+    players = []
+    for row in rows[1:]:
+        name = cell(row, 5)
+        if name:
+            players.append([name, cell(row, 6).upper() == "TRUE"])
+    return players
+
+
+def drive_download_url(src):
+    url = urlsplit(src)
+    if url.scheme != "https" or url.netloc != "drive.google.com":
+        return ""
+    match = re.fullmatch(r"/file/d/([\w-]+)(?:/view)?/?", url.path)
+    file_id = match[1] if match else (parse_qs(url.query).get("id") or [""])[0]
+    if not re.fullmatch(r"[\w-]+", file_id):
+        return ""
+    params = {"id": file_id, "export": "download"}
+    key = parse_qs(url.query).get("resourcekey")
+    if key:
+        params["resourcekey"] = key[0]
+    return "https://drive.usercontent.google.com/download?" + urlencode(params)
+
+
+def download_image(url, out, stem, *, versioned=False):
+    if not url:
+        return ""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    limit = 10 * 1024 * 1024
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+                         "image/gif": "gif"}.get(response.headers.get_content_type())
+            if extension:
+                image = response.read(limit + 1)
+                if image and len(image) <= limit:
+                    version = f"-{hashlib.sha256(image).hexdigest()[:16]}" if versioned else ""
+                    path = f"art/{stem}{version}.{extension}"
+                    (out / path).write_bytes(image)
+                    return path
+    except OSError:
+        pass
+    print(f"{stem}: изображение Google Drive недоступно или имеет неподдерживаемый формат")
+    return ""
+
+
+def prize_images(rows, out, event_id):
+    urls = dict.fromkeys(drive_download_url(value.strip()) for row in rows for value in row)
+    urls.pop("", None)
+    return [image for i, url in enumerate(urls, 1)
+            if (image := download_image(url, out, f"prizes-{event_id}-{i}", versioned=True))]
+
+
+def main():
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "site") / "TourneyDashes"
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copy(HERE / "cinzel.woff2", out / "cinzel.woff2")
+    shutil.copytree(HERE / "art", out / "art", dirs_exist_ok=True)
+    template = (HERE / "template.html").read_text(encoding="utf-8")
+    cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+    built = datetime.now(MSK).strftime("%d.%m %H:%M")
+
+    for t in cfg["tourneys"]:
+        source = secret(t["csv"])
+        rows = fetch_csv(source)
+        finalists = None
+        if t.get("legacy_main"):
+            info = parse_legacy_main(rows)
+            title, event, date, cap = t["title"], t.get("event", ""), t["date"], t["cap"]
+        else:
+            info = parse_fixed_main(rows)
+            title, event, date = info.pop("qual"), "", info.pop("date")
+            players_gid = t.get("players_gid")
+            if players_gid is None:
+                cap = len(rows) - 1
+                if cap < 1:
+                    raise SystemExit(f"{t['id']}: в Main нет строк регистрации")
+            else:
+                finalists = fetch_csv(source, players_gid)
+                cap = finalist_capacity(finalists, t["id"])
+        players = parse_players(rows)
+        art = t.get("art", "")
+        if info.get("logo"):
+            art = download_image(drive_download_url(info["logo"]), out, f"logo-{t['id']}") or art
+        data = {"title": title, "event": event, "date": date, "cap": cap, "art": art,
+                "built": built, "info": info, "players": players}
+        if finalists is not None:
+            data["qualifiers"] = [name for row in finalists[1:] if (name := cell(row, 2))]
+        if not t.get("legacy_main"):
+            try:
+                prizes = fetch_prizes(source, t.get("prizes_gid"))
+            except OSError as error:
+                print(f"{t['id']}: вкладку Prizes не удалось прочитать ({error})")
+            else:
+                data["prizes"] = prize_images(prizes, out, t["id"])
+        page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+        page_title = " ".join(filter(None, (title, date))) or "Турнир"
+        page = page.replace("<title>Турнир</title>", f"<title>{html.escape(page_title)}</title>")
+        d = out / t["id"]
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(page, encoding="utf-8")
+        n = len(players)
+        summary = f"{n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}, лимит {cap}"
+        if not t.get("legacy_main"):
+            summary += f", фото призов: {len(data.get('prizes', []))}"
+        print(f"{t['id']}: {summary}")
+
+
+if __name__ == "__main__":
+    main()
+
+# КОНЕЦ ФАЙЛА collect.py
