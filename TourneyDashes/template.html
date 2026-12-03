@@ -47,17 +47,23 @@ h3 { margin: 0 0 6px; color: var(--gold-soft); font: 700 clamp(.95rem, 1vw, 1.25
 .left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .qual { font: 700 1.3rem var(--serif); color: var(--text); letter-spacing: .04em; }
 .qual b { color: var(--gold); }
-.info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; font: clamp(15px, 1.05vw, 19px)/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin-top: 10px; }
+.info { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; font: clamp(15px, 1.05vw, 19px)/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin-top: 10px; }
 .info .v.addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info .k { color: var(--gold-soft); }
 .info .v { color: var(--text); }
-.info .v.price { color: var(--gold); font-weight: 700; }
-.prize-trigger {
-  flex: none; align-self: flex-start; min-height: 66px; margin-top: 12px; padding: 12px 30px;
+.format-label { align-self: center; }
+.format-value { display: flex; align-items: center; min-width: 0; gap: 8px; overflow-wrap: anywhere; }
+.gold-button {
+  flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+  inline-size: 180px; min-height: 66px; padding: 12px 14px;
   background: var(--gold); color: var(--bg); border: 1px solid var(--gold);
-  border-radius: 12px; font: 700 1.5rem var(--serif); letter-spacing: .12em; text-transform: uppercase;
+  border-radius: 12px; font: 700 1.5rem var(--serif); letter-spacing: .12em;
+  text-transform: uppercase; text-decoration: none; white-space: nowrap;
 }
-.prize-trigger:hover { background: #ffda7c; }
+.gold-button[hidden] { display: none; }
+.gold-button:hover { background: #ffda7c; }
+.prize-trigger { align-self: center; margin-left: auto; }
+.telegram-link { align-self: center; text-transform: none; }
 .prize-gallery {
   width: min(940px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 12px 14px;
   color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
@@ -79,13 +85,10 @@ h3 { margin: 0 0 6px; color: var(--gold-soft); font: 700 clamp(.95rem, 1vw, 1.25
   min-width: 44px; min-height: 44px; border: 1px solid var(--gold-soft); border-radius: 8px;
   background: var(--panel2); color: var(--gold); font: inherit; font-size: 1.4rem;
 }
-.prize-gallery button:focus-visible, .prize-track:focus-visible, .prize-trigger:focus-visible {
+.prize-gallery button:focus-visible, .prize-track:focus-visible, .gold-button:focus-visible {
   outline: 2px solid var(--gold); outline-offset: 3px;
 }
-.pay { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--gold); background: #f2c14e0a; border-radius: 10px;
-  font: clamp(15px, 1.05vw, 19px)/1.5 var(--mono); }
-.pay .or { text-align: center; color: var(--gold-soft); font: 700 .95rem var(--serif); letter-spacing: .2em; margin: 6px 0; }
-.pay a { color: #7fb8ff; }
+.pay { min-width: 0; overflow-wrap: anywhere; }
 a[href], button { cursor: pointer; }
 .cp.ok { color: var(--up); border-color: var(--up); }
 .cp { font: inherit; color: var(--gold-soft); background: #f2c14e0d; border: 1px solid #f2c14e66; border-radius: 6px; padding: 0 6px; cursor: pointer; }
@@ -94,29 +97,28 @@ a[href], button { cursor: pointer; }
 .art { position: relative; flex: 1 1 0; min-height: 70px; border-radius: 14px; border: 1px solid var(--line);
   background: var(--panel); box-shadow: 0 6px 24px #0007; }
 .art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
-.pay i { font-style: italic; }
-.pay .hint { color: var(--muted); font-size: .85em; }
-.left > .card { flex: none; }
+.left > .card { flex: none; container-type: inline-size; }
 /* ноутбук: ужимаем левую колонку, чтобы влезли арт и обе карточки */
 @media (max-height: 780px) and (min-width: 761px) {
   body { gap: 8px; padding: 10px 16px 12px; }
   .left { gap: 8px; }
   .left > .card { padding: 9px 12px; }
-  .left h2 { font-size: 1.25rem; margin-bottom: 7px; }
+  .left h2 { font-size: 1.25rem; }
+  .left > .card > h2 { margin-bottom: 7px; }
   .qual { font-size: 1.1rem; }
-  .info, .pay, .note { font-size: 14px; }
+  .info { font-size: 14px; }
   .info { margin-top: 6px; gap: 3px 12px; }
-  .left h3 { margin: 8px 0 4px !important; }
-  .pay { padding: 7px 10px; line-height: 1.4; }
-  .pay .or { margin: 3px 0; }
   .stat { padding: 6px; }
   .stat .n { font-size: 2.4rem; }
   .art { min-height: 40px; }
 }
 
 /* Счётчики */
-.note { margin: -2px 0 12px; font: clamp(15px, 1.05vw, 19px)/1.4 var(--mono); }
-.note a { color: #7fb8ff; }
+.registration-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.registration-head h2 { margin: 0; }
+@media (max-height: 780px) and (min-width: 761px) {
+  .registration-head { margin-bottom: 7px; }
+}
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat { text-align: center; padding: 10px 6px; border: 1px solid var(--gold); border-radius: 10px; background: #ffffff06; }
 .stat .n { font: 700 3.2rem/1 var(--num); font-variant-numeric: lining-nums; color: var(--gold); }
@@ -167,8 +169,6 @@ a[href], button { cursor: pointer; }
   .art { flex: none; min-height: 0; }
   .art img { position: static; height: auto; }
   .info .v.addr { white-space: normal; }
-  .pay { font-size: 14px; }
-  .pay span { white-space: normal !important; }
   .stat .n { font-size: 2.6rem; }
   .plist { display: block; overflow: visible; font-size: 16px; line-height: 1.7; }
   .players.is-finals .player-columns { display: flex; }
@@ -176,6 +176,18 @@ a[href], button { cursor: pointer; }
     border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px;
   }
   .players.is-finals .plist .nm { white-space: normal; overflow-wrap: anywhere; }
+}
+@container (max-width: 390px) {
+  .registration-head h2 { font-size: clamp(1rem, 5cqw, 1.2rem); letter-spacing: .08em; }
+}
+@container (max-width: 350px) {
+  .gold-button { inline-size: 116px; padding-inline: 8px; font-size: 1.05rem; }
+}
+@container (max-width: 300px) {
+  .registration-head h2 { font-size: clamp(.8rem, 4.6cqw, 1rem); letter-spacing: .04em; }
+}
+@container (max-width: 250px) {
+  .gold-button { inline-size: clamp(80px, calc(100cqw - 130px), 104px); padding-inline: 5px; font-size: .85rem; }
 }
 </style>
 </head>
@@ -191,12 +203,12 @@ a[href], button { cursor: pointer; }
       <h2>Турнир</h2>
       <div class="qual" id="qual"></div>
       <div class="info" id="info"></div>
-      <h3 style="margin-top:14px">Оплата</h3>
-      <div class="pay" id="pay"></div>
     </section>
     <section class="card">
-      <h2>Регистрация</h2>
-      <div class="note" id="note"></div>
+      <div class="registration-head">
+        <h2>Регистрация</h2>
+        <a class="gold-button telegram-link" id="telegram-link" target="_blank" rel="noopener" title="Отправить фамилию и имя Насте в Telegram" hidden>Насте в ТГ</a>
+      </div>
       <div class="stats">
         <div class="stat"><div class="n" id="reg"></div><div class="l">Записались</div></div>
         <div class="stat"><div class="n ok" id="paid"></div><div class="l">Оплатили</div></div>
@@ -217,7 +229,6 @@ a[href], button { cursor: pointer; }
         <ol class="plist" id="qualifiers-list"></ol>
       </section>
     </div>
-    <button class="prize-trigger" id="prize-trigger" type="button" aria-haspopup="dialog" aria-controls="prizes" hidden>Призы</button>
   </section>
 </main>
 <dialog class="prize-gallery" id="prizes" aria-labelledby="prizes-title">
@@ -254,16 +265,30 @@ if (I.qual || I.slots) {
 } else {
   qual.remove();
 }
+const pay = [];
+if (I.banks) pay.push(esc(I.banks));
+if (I.phone) pay.push('по номеру <button class="cp" data-v="' + esc(I.phone) + '" title="Скопировать номер для оплаты" aria-label="Скопировать номер ' + esc(I.phone) + '">' + esc(I.phone) + '</button>');
+const payTo = [I.recipient];
+if (I.cash && (pay.length || I.recipient)) payTo.push("ИЛИ");
+const recipient = payTo.filter(Boolean).join(" ");
+const paymentDetails = [];
+if (recipient) paymentDetails.push("<strong>" + esc(recipient) + "</strong>");
+if (I.cash) paymentDetails.push("<em>" + esc(I.cash) + "</em>");
+if (paymentDetails.length) pay.push(paymentDetails.join(" "));
+const prizeButton = D.prizes?.length
+  ? '<button class="gold-button prize-trigger" id="prize-trigger" type="button" aria-haspopup="dialog" aria-controls="prizes">Призы</button>'
+  : "";
+const format = (I.format ? '<span>' + esc(I.format) + '</span>' : "") + prizeButton;
 $("info").innerHTML =
   (I.address ? '<span class="k">Где</span><span class="v addr" title="' + esc(I.address) + '">' + esc(I.address).replace(/(д|стр|корп)\. /g, "$1.&nbsp;") + "</span>" : "") +
   (I.when ? '<span class="k">Когда</span><span class="v">' + esc(I.when) + "</span>" : "") +
-  (I.format ? '<span class="k">Формат</span><span class="v">' + esc(I.format) + "</span>" : "") +
+  (format ? '<span class="k format-label">' + (I.format ? 'Формат' : '') + '</span><div class="v format-value">' + format + '</div>' : "") +
   (I.prizes ? '<span class="k">Призы</span><span class="v">' + esc(I.prizes) + "</span>" : "") +
-  (I.price ? '<span class="k">Участие</span><span class="v price">' + esc(I.price) + "</span>" : "");
+  (I.price ? '<span class="k">Участие</span><span class="v">' + esc(I.price) + "</span>" : "") +
+  (pay.length ? '<span class="k">Оплата</span><div class="v pay">' + pay.join("<br>") + "</div>" : "");
 
-if (D.prizes?.length) {
+if (prizeButton) {
   const trigger = $("prize-trigger");
-  trigger.hidden = false;
   trigger.onclick = () => $("prizes").showModal();
   const track = $("prize-track");
   D.prizes.forEach((source, i) => {
@@ -291,14 +316,6 @@ if (D.prizes?.length) {
   }
 }
 
-const pay = [];
-if (I.banks) pay.push('<span style="white-space:nowrap">' + esc(I.banks) + "</span>");
-if (I.phone) pay.push('<i>по номеру</i> <button class="cp" data-v="' + esc(I.phone) + '">' + esc(I.phone) + '</button> <span class="hint">(кликабельно)</span>');
-if (I.recipient) pay.push(esc(I.recipient));
-let payHtml = pay.join("<br>");
-if (I.cash) payHtml += '<div class="or">ИЛИ</div><i>' + esc(I.cash) + "</i>";
-$("pay").innerHTML = payHtml;
-
 // клик по номеру — копируем
 document.querySelectorAll(".cp").forEach(b => b.onclick = () => {
   navigator.clipboard.writeText(b.dataset.v.replace(/[\s-]/g, "")).then(() => {
@@ -306,8 +323,11 @@ document.querySelectorAll(".cp").forEach(b => b.onclick = () => {
   });
 });
 
-if (I.tg) $("note").innerHTML = 'Фамилия/имя Насте в <a href="' + esc(I.tg) + '" target="_blank" rel="noopener">телеграм</a>';
-else $("note").remove();
+if (I.tg) {
+  const telegram = $("telegram-link");
+  telegram.href = I.tg;
+  telegram.hidden = false;
+}
 
 const reg = P.length, paid = P.filter(p => p[1]).length, cap = D.cap;
 $("reg").classList.add(reg <= REG_ZONES[0] ? "z1" : reg <= REG_ZONES[1] ? "z2" : "z3");
