@@ -13,13 +13,15 @@
     {
       "id": "2026-12-11",
       "art": "art/fnm.jpg",
-      "csv": "$PREMODERN_CSV_2026_12_11"
+      "csv": "$PREMODERN_CSV_2026_12_11",
+      "prizes_gid": 1728301318
     },
     {
       "id": "2026-12-13",
       "art": "art/greed.jpg",
       "csv": "$PREMODERN_CSV_2026_12_13",
-      "players_gid": 68190529
+      "players_gid": 68190529,
+      "prizes_gid": 723788714
     }
   ],
   "_end": "КОНЕЦ ФАЙЛА config.json"

@@ -66,6 +66,17 @@ def fetch_csv(src, sheet_gid=None):
     return list(csv.reader(io.StringIO(text)))
 
 
+def fetch_prizes(src, gid):
+    if gid is not None:
+        return fetch_csv(src, gid)
+    url = urlsplit(src)
+    sheet = re.fullmatch(r"/spreadsheets/d/([\w-]+)/(?:edit|export|pub)/?", url.path)
+    if url.scheme != "https" or url.netloc != "docs.google.com" or not sheet:
+        return []
+    params = urlencode({"sheet": "Prizes", "headers": 0, "tqx": "out:csv"})
+    return fetch_csv(f"https://docs.google.com/spreadsheets/d/{sheet[1]}/gviz/tq?{params}")
+
+
 def cell(row, i):
     return row[i].strip() if i < len(row) else ""
 
@@ -95,6 +106,14 @@ def format_phone(value):
     return f"+{digits[0]} {digits[1:4]} {digits[4:7]}-{digits[7:9]}-{digits[9:11]}"
 
 
+def format_price(value):
+    amount = re.fullmatch(r"([0-9][0-9\s]*)\s*₽", value)
+    if amount:
+        rubles = int(re.sub(r"\s+", "", amount[1]))
+        return f"{rubles:,} ₽".replace(",", "\u00a0")
+    return re.sub(r"\s*₽", " ₽", value)
+
+
 def parse_fixed_main(rows):
     """Фиксированные ячейки листа Main, по эталону 11.12.2026."""
     def value(row_number):
@@ -113,9 +132,8 @@ def parse_fixed_main(rows):
         "address": value(5),
         "date": date,
         "when": " ".join(filter(None, (date, value(8)))),
-        "price": re.sub(r"\s*₽", " ₽", value(10)),
+        "price": format_price(value(10)),
         "format": value(12),
-        "prizes": value(14),
         "banks": re.sub(r"\s*/\s*", " / ", banks),
         "phone": format_phone(value(17)),
         "recipient": value(18),
@@ -198,12 +216,11 @@ def parse_players(rows):
     return players
 
 
-def download_logo(src, out, event_id):
-    """Fetch a shared Drive image at build time and serve a local copy."""
+def drive_download_url(src):
     url = urlsplit(src)
     if url.scheme != "https" or url.netloc != "drive.google.com":
         return ""
-    match = re.fullmatch(r"/file/d/([\w-]+)/view/?", url.path)
+    match = re.fullmatch(r"/file/d/([\w-]+)(?:/view)?/?", url.path)
     file_id = match[1] if match else (parse_qs(url.query).get("id") or [""])[0]
     if not re.fullmatch(r"[\w-]+", file_id):
         return ""
@@ -211,10 +228,13 @@ def download_logo(src, out, event_id):
     key = parse_qs(url.query).get("resourcekey")
     if key:
         params["resourcekey"] = key[0]
-    req = urllib.request.Request(
-        "https://drive.usercontent.google.com/download?" + urlencode(params),
-        headers={"User-Agent": "Mozilla/5.0"},
-    )
+    return "https://drive.usercontent.google.com/download?" + urlencode(params)
+
+
+def download_image(url, out, stem):
+    if not url:
+        return ""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     limit = 10 * 1024 * 1024
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
@@ -223,13 +243,20 @@ def download_logo(src, out, event_id):
             if extension:
                 image = response.read(limit + 1)
                 if image and len(image) <= limit:
-                    path = f"art/logo-{event_id}.{extension}"
+                    path = f"art/{stem}.{extension}"
                     (out / path).write_bytes(image)
                     return path
     except OSError:
         pass
-    print(f"{event_id}: логотип Google Drive недоступен или имеет неподдерживаемый формат")
+    print(f"{stem}: изображение Google Drive недоступно или имеет неподдерживаемый формат")
     return ""
+
+
+def prize_images(rows, out, event_id):
+    urls = dict.fromkeys(drive_download_url(value.strip()) for row in rows for value in row)
+    urls.pop("", None)
+    return [image for i, url in enumerate(urls, 1)
+            if (image := download_image(url, out, f"prizes-{event_id}-{i}"))]
 
 
 def main():
@@ -244,6 +271,7 @@ def main():
     for t in cfg["tourneys"]:
         source = secret(t["csv"])
         rows = fetch_csv(source)
+        finalists = None
         if t.get("legacy_main"):
             info = parse_legacy_main(rows)
             title, event, date, cap = t["title"], t.get("event", ""), t["date"], t["cap"]
@@ -256,13 +284,23 @@ def main():
                 if cap < 1:
                     raise SystemExit(f"{t['id']}: в Main нет строк регистрации")
             else:
-                cap = finalist_capacity(fetch_csv(source, players_gid), t["id"])
+                finalists = fetch_csv(source, players_gid)
+                cap = finalist_capacity(finalists, t["id"])
         players = parse_players(rows)
         art = t.get("art", "")
         if info.get("logo"):
-            art = download_logo(info["logo"], out, t["id"]) or art
+            art = download_image(drive_download_url(info["logo"]), out, f"logo-{t['id']}") or art
         data = {"title": title, "event": event, "date": date, "cap": cap, "art": art,
                 "built": built, "info": info, "players": players}
+        if finalists is not None:
+            data["qualifiers"] = [name for row in finalists[1:] if (name := cell(row, 2))]
+        if not t.get("legacy_main"):
+            try:
+                prizes = fetch_prizes(source, t.get("prizes_gid"))
+            except OSError as error:
+                print(f"{t['id']}: вкладку Prizes не удалось прочитать ({error})")
+            else:
+                data["prizes"] = prize_images(prizes, out, t["id"])
         page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
         page_title = " ".join(filter(None, (title, date))) or "Турнир"
         page = page.replace("<title>Турнир</title>", f"<title>{html.escape(page_title)}</title>")
@@ -270,7 +308,10 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(page, encoding="utf-8")
         n = len(players)
-        print(f"{t['id']}: {n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}, лимит {cap}")
+        summary = f"{n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}, лимит {cap}"
+        if not t.get("legacy_main"):
+            summary += f", фото призов: {len(data.get('prizes', []))}"
+        print(f"{t['id']}: {summary}")
 
 
 if __name__ == "__main__":

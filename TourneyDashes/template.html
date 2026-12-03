@@ -21,10 +21,14 @@ html, body { margin: 0; height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button { -webkit-appearance: none; appearance: none; }
 body {
-  display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px;
+  --page-gap: 12px;
+  gap: var(--page-gap);
+  display: flex; flex-direction: column; padding: 14px 18px 16px;
   color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(1100px 520px at 85% -8%, #35256455, transparent), var(--bg);
 }
+.dashboard { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: var(--page-gap); }
+.has-prizes .dashboard { flex-basis: 100%; }
 header { flex: none; display: flex; align-items: center; justify-content: space-between; }
 @font-face { font-family: "Cinzel"; src: url("../cinzel.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 h1 { margin: 0; color: var(--gold); font: 700 2.2rem/1.1 "Cinzel", var(--serif); letter-spacing: .28em; text-transform: uppercase; text-shadow: 0 0 22px #f2c14e40; }
@@ -52,6 +56,25 @@ h3 { margin: 0 0 6px; color: var(--gold-soft); font: 700 clamp(.95rem, 1vw, 1.25
 .info .k { color: var(--gold-soft); }
 .info .v { color: var(--text); }
 .info .v.price { color: var(--gold); font-weight: 700; }
+.prize-link { grid-column: 1 / -1; width: fit-content; color: var(--gold-soft); }
+.prize-gallery { flex: none; margin-bottom: 16px; }
+.prize-gallery[hidden] { display: none; }
+.prize-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+}
+.prize-track::-webkit-scrollbar { display: none; }
+.prize-track img { flex: 0 0 100%; min-width: 0; width: 100%; height: clamp(240px, 62vh, 680px);
+  object-fit: contain; scroll-snap-align: start; }
+.prize-nav { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.prize-nav[hidden] { display: none; }
+.prize-nav button {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--gold-soft); border-radius: 8px;
+  background: var(--panel2); color: var(--gold); font: inherit; font-size: 1.4rem;
+}
+.prize-nav button:focus-visible, .prize-track:focus-visible, .prize-link:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 3px;
+}
 .pay { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--gold); background: #f2c14e0a; border-radius: 10px;
   font: clamp(15px, 1.05vw, 19px)/1.5 var(--mono); }
 .pay .or { text-align: center; color: var(--gold-soft); font: 700 .95rem var(--serif); letter-spacing: .2em; margin: 6px 0; }
@@ -69,7 +92,7 @@ a[href], button { cursor: pointer; }
 .left > .card { flex: none; }
 /* ноутбук: ужимаем левую колонку, чтобы влезли арт и обе карточки */
 @media (max-height: 780px) and (min-width: 761px) {
-  body { gap: 8px; padding: 10px 16px 12px; }
+  body { --page-gap: 8px; padding: 10px 16px 12px; }
   .left { gap: 8px; }
   .left > .card { padding: 9px 12px; }
   .left h2 { font-size: 1.25rem; margin-bottom: 7px; }
@@ -115,10 +138,20 @@ a[href], button { cursor: pointer; }
   -webkit-mask: none; position: relative; }
 .plist li.paid .ck::after { content: "✓"; position: absolute; inset: 0; color: #0f0a1a; font: 900 12px/17px system-ui; text-align: center; }
 .plist li.paid .nm { color: var(--up); font-weight: 700; }
+.player-columns, .registered { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.players.is-finals .player-columns {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.players.is-finals .player-columns > section + section { border-left: 1px solid var(--line); padding-left: 12px; }
+.players.is-finals .player-columns h3 { margin-bottom: 8px; }
+.players.is-finals .plist { display: block; }
+.players.is-finals .plist li { min-height: 1.65em; padding-inline: 6px; }
 /* мобилка: всё в одну колонку, страница скроллится */
 @media (max-width: 760px) {
   html, body { height: auto; }
-  body { padding: 12px; gap: 10px; }
+  body { --page-gap: 10px; padding: 12px; }
+  .dashboard, .has-prizes .dashboard { flex: none; }
+  .prize-track img { height: clamp(220px, 52svh, 440px); }
   header { flex-direction: column; align-items: flex-start; gap: 4px; }
   h1 { flex-wrap: wrap; white-space: normal; font-size: 1.4rem; letter-spacing: .14em; row-gap: 2px; }
   h1 .ev { margin-left: 0; order: 3; width: 100%; font-size: .5em; letter-spacing: .12em; }
@@ -132,10 +165,16 @@ a[href], button { cursor: pointer; }
   .pay span { white-space: normal !important; }
   .stat .n { font-size: 2.6rem; }
   .plist { display: block; overflow: visible; font-size: 16px; line-height: 1.7; }
+  .players.is-finals .player-columns { display: flex; }
+  .players.is-finals .player-columns > section + section {
+    border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .players.is-finals .plist .nm { white-space: normal; overflow-wrap: anywhere; }
 }
 </style>
 </head>
 <body>
+<div class="dashboard">
 <header>
   <h1 id="h1"></h1>
   <div class="right" id="built"></div>
@@ -163,9 +202,27 @@ a[href], button { cursor: pointer; }
   </div>
   <section class="card players">
     <h2>Участники<span class="cnt" id="cnt"></span></h2>
-    <ul class="plist" id="plist"></ul>
+    <div class="player-columns" id="player-columns">
+      <section class="registered">
+        <h3 id="registered-title" hidden>Записались</h3>
+        <ul class="plist" id="plist"></ul>
+      </section>
+      <section aria-labelledby="qualifiers-title" hidden id="qualifiers-column">
+        <h3 id="qualifiers-title">Квалифаи</h3>
+        <ol class="plist" id="qualifiers-list"></ol>
+      </section>
+    </div>
   </section>
 </main>
+</div>
+<section class="card prize-gallery" id="prizes" aria-labelledby="prizes-title" hidden>
+  <h2 id="prizes-title">Призы</h2>
+  <div class="prize-track" id="prize-track" tabindex="0"></div>
+  <div class="prize-nav" id="prize-nav" hidden>
+    <button type="button" id="prize-prev" aria-label="Предыдущее фото" title="Предыдущее фото">‹</button>
+    <button type="button" id="prize-next" aria-label="Следующее фото" title="Следующее фото">›</button>
+  </div>
+</section>
 <script>
 // Адреса ячеек Main задаёт parse_fixed_main() в collect.py.
 const D = /*DATA*/null;  // подставляет collect.py
@@ -193,6 +250,36 @@ $("info").innerHTML =
   (I.format ? '<span class="k">Формат</span><span class="v">' + esc(I.format) + "</span>" : "") +
   (I.prizes ? '<span class="k">Призы</span><span class="v">' + esc(I.prizes) + "</span>" : "") +
   (I.price ? '<span class="k">Участие</span><span class="v price">' + esc(I.price) + "</span>" : "");
+
+if (D.prizes?.length) {
+  document.body.classList.add("has-prizes");
+  $("prizes").hidden = false;
+  $("info").insertAdjacentHTML("beforeend", '<a class="prize-link" href="#prizes">Призы</a>');
+  const track = $("prize-track");
+  D.prizes.forEach((source, i) => {
+    const image = document.createElement("img");
+    image.src = "../" + source;
+    image.alt = "Приз " + (i + 1);
+    image.loading = "lazy";
+    track.append(image);
+  });
+  if (D.prizes.length > 1) {
+    $("prize-nav").hidden = false;
+    const step = direction => {
+      const current = Math.round(track.scrollLeft / track.clientWidth);
+      const next = (current + direction + D.prizes.length) % D.prizes.length;
+      track.scrollLeft = next * track.clientWidth;
+    };
+    $("prize-prev").onclick = () => step(-1);
+    $("prize-next").onclick = () => step(1);
+    track.onkeydown = event => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        step(event.key === "ArrowLeft" ? -1 : 1);
+      }
+    };
+  }
+}
 
 const pay = [];
 if (I.banks) pay.push('<span style="white-space:nowrap">' + esc(I.banks) + "</span>");
@@ -222,9 +309,17 @@ $("free").textContent = "свободно мест: " + Math.max(cap - reg, 0);
 $("left").textContent = "ждём оплату: " + (reg - paid);
 $("cnt").textContent = paid + " / " + reg;
 $("plist").style.setProperty("--rows", Math.ceil(cap / 2));
+if (!reg) $("plist").insertAdjacentHTML("beforebegin", '<p class="empty">Пока никто не записался.</p>');
 $("plist").innerHTML = P.map((p, i) =>
   '<li class="' + (p[1] ? "paid" : "") + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(p[0]) +
   '</span><span class="ck"></span></li>').join("");
+if (D.qualifiers) {
+  $("player-columns").closest(".players").classList.add("is-finals");
+  $("registered-title").hidden = false;
+  $("qualifiers-column").hidden = false;
+  $("qualifiers-list").innerHTML = D.qualifiers.map((name, i) =>
+    '<li><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(name) + '</span></li>').join("");
+}
 </script>
 </body>
 </html>
