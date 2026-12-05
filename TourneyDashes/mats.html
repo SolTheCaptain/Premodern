@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="dark">
+<title>Заказ ковров</title>
+<style>
+:root {
+  --bg: #0f0a1a; --panel: #1a1230; --panel2: #231a40; --line: #3a2c60;
+  --text: #e6e0f4; --muted: #9488b6; --gold: #f2c14e; --gold-soft: #d9b45f;
+  --up: #6fd39a; --down: #ff5c6c; --warn: #ffb454;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --serif: Georgia, "Times New Roman", serif;
+  --num: "Times New Roman", Times, "Liberation Serif", serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+/* Safari: не раздувать шрифты на телефоне */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button { -webkit-appearance: none; appearance: none; }
+body {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px;
+  color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(1100px 520px at 85% -8%, #35256455, transparent), var(--bg);
+}
+header { flex: none; display: flex; align-items: center; justify-content: space-between; }
+@font-face { font-family: "Cinzel"; src: url("../cinzel.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+h1 { margin: 0; color: var(--gold); font: 700 2.2rem/1.1 "Cinzel", var(--serif); letter-spacing: .28em; text-transform: uppercase; text-shadow: 0 0 22px #f2c14e40; }
+h1 .ev { margin-left: .9em; font-size: .62em; letter-spacing: .2em; }
+h1 .dt { margin-left: .9em; }
+h1 { display: flex; align-items: baseline; white-space: nowrap; }
+.right { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+main { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.card {
+  display: flex; flex-direction: column; min-height: 0; padding: 12px 14px;
+  background: linear-gradient(165deg, var(--panel2), var(--panel));
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px #0007;
+}
+h2 { flex: none; margin: 0 0 12px; color: var(--gold); font: 700 1.6rem var(--serif); letter-spacing: .12em; text-transform: uppercase;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; }
+h3 { margin: 0 0 6px; color: var(--gold-soft); font: 700 clamp(.95rem, 1vw, 1.25rem) var(--serif); letter-spacing: .12em; text-transform: uppercase; }
+
+/* Заказ ковров */
+.left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.qual { font: 700 1.3rem var(--serif); color: var(--text); letter-spacing: .04em; }
+.qual b { color: var(--gold); }
+.info { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; font: clamp(15px, 1.05vw, 19px)/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin-top: 10px; }
+.info .v.addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info .k { color: var(--gold-soft); }
+.info .v { color: var(--text); }
+.format-label { align-self: center; }
+.format-value { display: flex; align-items: center; min-width: 0; gap: 8px; overflow-wrap: anywhere; }
+.gold-button {
+  flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+  inline-size: 180px; min-height: 66px; padding: 12px 14px;
+  background: var(--gold); color: var(--bg); border: 1px solid var(--gold);
+  border-radius: 12px; font: 700 1.5rem var(--serif); letter-spacing: .12em;
+  text-transform: uppercase; text-decoration: none; white-space: nowrap;
+}
+.gold-button[hidden] { display: none; }
+.gold-button:hover { background: #ffda7c; }
+.prize-trigger { align-self: center; margin-left: auto; }
+.telegram-link { align-self: center; text-transform: none; }
+.prize-gallery {
+  width: min(940px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 12px 14px;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 6px 24px #0007;
+}
+.prize-gallery::backdrop { background: #080510cc; }
+.prize-gallery-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.prize-gallery-head h2 { margin: 0; }
+.prize-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+}
+.prize-track::-webkit-scrollbar { display: none; }
+.prize-track img { flex: 0 0 100%; min-width: 0; width: 100%; height: clamp(240px, 62vh, 680px);
+  object-fit: contain; scroll-snap-align: start; }
+.prize-nav { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.prize-nav[hidden] { display: none; }
+.prize-nav button, .prize-gallery-head button {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--gold-soft); border-radius: 8px;
+  background: var(--panel2); color: var(--gold); font: inherit; font-size: 1.4rem;
+}
+.prize-gallery button:focus-visible, .prize-track:focus-visible, .gold-button:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 3px;
+}
+.pay { min-width: 0; overflow-wrap: anywhere; }
+a[href], button { cursor: pointer; }
+.cp.ok { color: var(--up); border-color: var(--up); }
+.cp { font: inherit; color: var(--gold-soft); background: #f2c14e0d; border: 1px solid #f2c14e66; border-radius: 6px; padding: 0 6px; cursor: pointer; }
+
+/* Арт вписывается в свободную высоту колонки с сохранением пропорций. */
+.art { position: relative; flex: 1 1 0; min-height: 70px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--panel); box-shadow: 0 6px 24px #0007; }
+.art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.left > .card { flex: none; container-type: inline-size; }
+/* ноутбук: ужимаем левую колонку, чтобы влезли арт и обе карточки */
+@media (max-height: 780px) and (min-width: 761px) {
+  body { gap: 8px; padding: 10px 16px 12px; }
+  .left { gap: 8px; }
+  .left > .card { padding: 9px 12px; }
+  .left h2 { font-size: 1.25rem; }
+  .left > .card > h2 { margin-bottom: 7px; }
+  .qual { font-size: 1.1rem; }
+  .info { font-size: 14px; }
+  .info { margin-top: 6px; gap: 3px 12px; }
+  .stat { padding: 6px; }
+  .stat .n { font-size: 2.4rem; }
+  .art { min-height: 40px; }
+}
+
+/* Счётчики */
+.registration-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.registration-head h2 { margin: 0; }
+@media (max-height: 780px) and (min-width: 761px) {
+  .registration-head { margin-bottom: 7px; }
+}
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { text-align: center; padding: 10px 6px; border: 1px solid var(--gold); border-radius: 10px; background: #ffffff06; }
+.stat .n { font: 700 3.2rem/1 var(--num); font-variant-numeric: lining-nums; color: var(--gold); }
+.stat .n.ok { color: var(--up); }
+.stat .n.z1 { color: #5aa9ff; } .stat .n.z2 { color: var(--gold); } .stat .n.z3 { color: var(--down); }
+.stat .l { margin-top: 4px; color: var(--muted); font: 700 .88rem var(--serif); letter-spacing: .14em; text-transform: uppercase; }
+.stat .n .cap { font-size: .55em; color: var(--muted); }
+.bar { position: relative; height: 10px; border-radius: 999px; background: #ffffff10; border: 1px solid var(--line); overflow: hidden; margin-top: 10px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+.bar .r { background: #f2c14e66; }
+.bar .p { background: linear-gradient(90deg, #4fb883, var(--up)); }
+.barl { display: flex; justify-content: space-between; color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+
+/* Заказали */
+.card.players h2 .cnt { color: var(--gold-soft); text-decoration: none; font-family: var(--num); letter-spacing: .06em; margin-left: .6em; }
+/* два столбца: первый заполняется до половины капа, потом второй */
+.plist { flex: 1; min-height: 0; overflow: auto; display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 25), minmax(0, 1fr)); column-gap: 24px; margin: 0; padding: 0; list-style: none;
+  font: clamp(13.5px, min(1.2vw, 2.1vh), 22px)/1.3 var(--mono); }
+.plist li { display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; border-radius: 6px; }
+.plist li:nth-child(odd) { background: #ffffff05; }
+.plist .no { color: var(--muted); width: 2ch; text-align: right; font-size: .85em; }
+.plist .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plist .ck { flex: none; width: 17px; height: 17px; border-radius: 4px; border: 1px solid var(--line); }
+.plist li.paid .ck { border-color: var(--up); background: var(--up); box-shadow: 0 0 8px #6fd39a55;
+  -webkit-mask: none; position: relative; }
+.plist li.paid .ck::after { content: "✓"; position: absolute; inset: 0; color: #0f0a1a; font: 900 12px/17px system-ui; text-align: center; }
+.plist li.paid .nm { color: var(--up); font-weight: 700; }
+.player-columns, .registered { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.players.is-finals .player-columns {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.players.is-finals .player-columns > section + section { border-left: 1px solid var(--line); padding-left: 12px; }
+.players.is-finals .player-columns h3 { margin-bottom: 8px; }
+.players.is-finals .plist { display: block; }
+.players.is-finals .plist li { min-height: 1.65em; padding-inline: 6px; }
+/* мобилка: всё в одну колонку, страница скроллится */
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { gap: 10px; padding: 12px; }
+  .prize-track img { height: clamp(220px, 52svh, 440px); }
+  header { flex-direction: column; align-items: flex-start; gap: 4px; }
+  h1 { flex-wrap: wrap; white-space: normal; font-size: 1.4rem; letter-spacing: .14em; row-gap: 2px; }
+  h1 .ev { margin-left: 0; order: 3; width: 100%; font-size: .5em; letter-spacing: .12em; }
+  h1 .dt { margin-left: .6em; }
+  main { display: flex; flex-direction: column; gap: 10px; }
+  .left { gap: 10px; }
+  .art { flex: none; min-height: 0; }
+  .art img { position: static; height: auto; }
+  .info .v.addr { white-space: normal; }
+  .stat .n { font-size: 2.6rem; }
+  .plist { display: block; overflow: visible; font-size: 16px; line-height: 1.7; }
+  .players.is-finals .player-columns { display: flex; }
+  .players.is-finals .player-columns > section + section {
+    border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .players.is-finals .plist .nm { white-space: normal; overflow-wrap: anywhere; }
+}
+@container (max-width: 390px) {
+  .registration-head h2 { font-size: clamp(1rem, 5cqw, 1.2rem); letter-spacing: .08em; }
+}
+@container (max-width: 350px) {
+  .gold-button { inline-size: 116px; padding-inline: 8px; font-size: 1.05rem; }
+}
+@container (max-width: 300px) {
+  .registration-head h2 { font-size: clamp(.8rem, 4.6cqw, 1rem); letter-spacing: .04em; }
+}
+@container (max-width: 250px) {
+  .gold-button { inline-size: clamp(80px, calc(100cqw - 130px), 104px); padding-inline: 5px; font-size: .85rem; }
+}
+#plist{grid-template-rows:repeat(var(--rows),32px);font-size:clamp(16px,1.16vw,20px)}.barl{flex-wrap:wrap}#telegram-link{font-size:17px;letter-spacing:0;inline-size:144px;height:42px;min-height:0;padding:6px}.registration-head{flex-wrap:wrap}#plist{scrollbar-color:#554474 transparent;scrollbar-width:thin}.info{font-size:14px;gap:3px 10px}.qual{font-size:1.1rem} .left{overflow:auto}.left>.card{flex-shrink:0}.art{min-height:130px}</style>
+</head>
+<body>
+<header>
+  <h1 id="h1"></h1>
+  <div class="right" id="built"></div>
+</header>
+<main>
+  <div class="left">
+    <div class="art" id="art"><img alt=""></div>
+    <section class="card">
+      <h2>Заказ ковров</h2>
+      <div class="qual" id="qual"></div>
+      <div class="info" id="info"></div>
+    </section>
+    <section class="card">
+      <div class="registration-head">
+        <h2>Заказы</h2>
+        <a class="gold-button telegram-link" id="telegram-link" target="_blank" rel="noopener" href="#">Насте в ТГ</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="reg"></div><div class="l">Заказали</div></div>
+        <div class="stat"><div class="n ok" id="paid"></div><div class="l">Оплатили</div></div>
+      </div>
+    </section>
+  </div>
+  <section class="card players">
+    <h2>Заказали<span class="cnt" id="cnt"></span></h2>
+    <div class="player-columns" id="player-columns">
+      <section class="registered">
+        <h3 id="registered-title" hidden>Записались</h3>
+        <ul class="plist" id="plist"></ul>
+      </section>
+      <section aria-labelledby="qualifiers-title" hidden id="qualifiers-column">
+        <h3 id="qualifiers-title">Квалифаи</h3>
+        <ol class="plist" id="qualifiers-list"></ol>
+      </section>
+    </div>
+  </section>
+</main>
+
+<script>
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id);
+$('h1').innerHTML='Заказ ковров<span class="dt"><span style="font-size:.78em;letter-spacing:.08em">Дедлайн</span>&nbsp;11.12.26</span>';
+$('built').textContent='Обновлено '+D.built+' МСК';
+$('art').firstElementChild.src='../art/mats.jpg';
+$('qual').innerHTML='Ваш арт · <b>2 000 ₽</b> в Москве';
+$('info').innerHTML=[['Ковёр','60 × 35 см · 3 мм · прошитые края'],['Макет','PDF · CMYK · 300+ dpi · шрифты в кривых'],['Вылеты','По 5 мм со всех сторон · файл 61 × 36 см'],['PDF','Отправить <a style="color:var(--gold)" href="#" target="_blank" rel="noopener">Насте в Telegram</a>'],['Заказы','До 11 декабря включительно'],['Готовность','С вероятностью 90% — до конца 2026 года'],['Оплата','<span id="banks"></span><br><button class="cp" id="phone" title="Скопировать номер"></button><br><span id="recipient"></span>']].map(([k,v])=>'<div class="k">'+k+'</div><div class="v">'+v+'</div>').join('');
+for(const key of ['phone','recipient','banks']) $(key).textContent=D[key];
+for(const link of document.querySelectorAll('a')) link.href=D.tg;
+const orders=D.players,total=orders.length,paidCount=orders.filter(r=>r[1]).length;
+$('reg').textContent=total;$('paid').textContent=paidCount;$('cnt').textContent=' · '+total;
+$('plist').style.setProperty('--rows',Math.max(20,Math.ceil(total/2)));
+orders.forEach(([name,paid],i)=>{const li=document.createElement('li');li.className=paid?'paid':'';li.innerHTML='<span class="no">'+(i+1)+'</span><span class="nm"></span><span class="ck"></span>';li.children[1].textContent=name;li.lastChild.setAttribute('aria-label',paid?'Оплачено':'Без оплаты');$('plist').append(li)});$('phone').onclick=async function(){try{await navigator.clipboard.writeText(D.phone.replace(/[^+0-9]/g,''));this.textContent='Скопировано';setTimeout(()=>this.textContent=D.phone,1200)}catch{getSelection().selectAllChildren(this)}};</script></body></html>
+
+
+

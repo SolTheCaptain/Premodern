@@ -261,6 +261,22 @@ def prize_images(rows, out, event_id):
             if (image := download_image(url, out, f"prizes-{event_id}-{i}", versioned=True))]
 
 
+def build_mats(out, built):
+    rows = fetch_csv(secret("$MATS_CSV_2026"))
+    info = parse_fixed_main(rows)
+    data = {key: info[key] for key in ("banks", "phone", "recipient", "tg")}
+    if not all(data.values()) or cell(rows[0], 2) != "Оплата":
+        raise ValueError("Проверьте структуру Main и реквизиты для ковров")
+    data["players"] = [[name, cell(row, 2).upper() == "TRUE"]
+                       for row in rows[1:] if (name := cell(row, 1))]
+    data["built"] = built
+    template = (HERE / "mats.html").read_text(encoding="utf-8")
+    page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+    target = out / "mats"
+    target.mkdir(exist_ok=True)
+    (target / "index.html").write_text(page, encoding="utf-8")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "site") / "TourneyDashes"
     out.mkdir(parents=True, exist_ok=True)
@@ -269,6 +285,7 @@ def main():
     template = (HERE / "template.html").read_text(encoding="utf-8")
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
+    build_mats(out, built)
 
     for t in cfg["tourneys"]:
         source = secret(t["csv"])
