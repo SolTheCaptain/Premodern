@@ -29,7 +29,10 @@ jobs:
       - name: Собрать даши турниров
         run: python TourneyDashes/collect.py site
         env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          PREMODERN_CSV_URL: ${{ secrets.PREMODERN_CSV_URL }}
+          PREMODERN_CSV_2026_12_11: ${{ secrets.PREMODERN_CSV_2026_12_11 }}
+          PREMODERN_CSV_2026_12_13: ${{ secrets.PREMODERN_CSV_2026_12_13 }}
+          MATS_CSV_2026: ${{ secrets.MATS_CSV_2026 }}
 
       - uses: actions/configure-pages@v5
 

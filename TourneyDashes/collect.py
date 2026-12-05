@@ -285,7 +285,6 @@ def main():
     template = (HERE / "template.html").read_text(encoding="utf-8")
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
-    build_mats(out, built)
 
     for t in cfg["tourneys"]:
         source = secret(t["csv"])
@@ -331,6 +330,17 @@ def main():
         if not t.get("legacy_main"):
             summary += f", фото призов: {len(data.get('prizes', []))}"
         print(f"{t['id']}: {summary}")
+
+    try:
+        build_mats(out, built)
+    except (Exception, SystemExit) as error:
+        print(f"::warning::Даш ковров временно недоступен ({type(error).__name__})")
+        target = out / "mats"
+        target.mkdir(exist_ok=True)
+        (target / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8"><title>Заказ ковров</title>'
+            '<h1>Заказ ковров</h1><p>Не удалось обновить список. Попробуйте позже.</p>',
+            encoding="utf-8")
 
 
 if __name__ == "__main__":
