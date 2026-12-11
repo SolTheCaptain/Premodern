@@ -22,6 +22,13 @@
       "csv": "$PREMODERN_CSV_2026_12_13",
       "players_gid": 68190529,
       "prizes_gid": 723788714
+    },
+    {
+      "id": "2027-01-30",
+      "team_registration": true,
+      "snapshot": "2027-01-30.html",
+      "players_gid": 68190529,
+      "csv": "$REALITY_FRACTURE_CSV"
     }
   ],
   "_end": "КОНЕЦ ФАЙЛА config.json"

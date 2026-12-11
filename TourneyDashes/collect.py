@@ -277,6 +277,29 @@ def build_mats(out, built):
     (target / "index.html").write_text(page, encoding="utf-8")
 
 
+def build_team_page(out, tournament, rows, registration):
+    info = parse_fixed_main(rows)
+    if registration[0][:3] != ["Голова 1", "Голова 2", "Оплачено за пару"]:
+        raise ValueError("Проверьте заголовки листа Players")
+    teams = []
+    for row in registration[1:]:
+        first = cell(row, 0)
+        if first:
+            partner = cell(row, 1) or "Ищет напарника"
+            paid = "Оплачено" if cell(row, 2).upper() == "TRUE" else "Не подтверждена"
+            teams.append("<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in (first, partner, paid)) + "</tr>")
+    values = {key: html.escape(info[key]) for key in ("qual", "when", "address", "format", "price")}
+    values["payee"] = html.escape(cell(rows[15], 4))
+    map_url = cell(rows[2], 4)
+    values.update(map_url=html.escape(map_url) if map_url.startswith("https://yandex.ru/maps/") else "",
+                  target=html.escape(cell(rows[17], 4)), count=str(len(teams)), teams="".join(teams))
+    template = (HERE / "teams.html").read_text(encoding="utf-8")
+    page = re.sub(r"{{(\w+)}}", lambda match: values[match[1]], template)
+    directory = out / tournament["id"]
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "index.html").write_text(page, encoding="utf-8")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "site") / "TourneyDashes"
     out.mkdir(parents=True, exist_ok=True)
@@ -287,8 +310,16 @@ def main():
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
 
     for t in cfg["tourneys"]:
+        if t.get("snapshot") and not os.getenv(t["csv"].lstrip("$")):
+            directory = out / t["id"]
+            directory.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(HERE / t["snapshot"], directory / "index.html")
+            continue
         source = secret(t["csv"])
         rows = fetch_csv(source)
+        if t.get("team_registration"):
+            build_team_page(out, t, rows, fetch_csv(source, t["players_gid"]))
+            continue
         finalists = None
         if t.get("legacy_main"):
             info = parse_legacy_main(rows)
