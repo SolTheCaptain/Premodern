@@ -154,7 +154,9 @@ a[href], button { cursor: pointer; }
 .players.is-finals .player-columns > section + section { border-left: 1px solid var(--line); padding-left: 12px; }
 .players.is-finals .player-columns h3 { margin-bottom: 8px; }
 .players.is-finals .plist, .players.is-teams .plist { display: block; }
-.is-teams .plist li, .is-teams .team-head { display: grid; grid-template-columns: 2ch 1fr 1fr 17px; gap: 10px; padding: 4px 10px; }
+.is-teams .plist li, .is-teams .team-head { display: grid; grid-template-columns: 2ch 1fr 1fr; gap: 10px; padding: 4px 10px; }
+main:has(.is-teams) .stats { grid-template-columns: 1fr; }
+main:has(.is-teams) .stat:has(#paid), main:has(.is-teams) #barpaid { display: none; }
 .is-teams .plist .nm { white-space: normal; overflow-wrap: anywhere; }
 .is-teams .team-head { margin: 0 0 8px; }
 header:has(+ main .is-teams) { flex-wrap: wrap; }
@@ -406,14 +408,14 @@ $("barreg").style.width = Math.min(reg / cap * 100, 100) + "%";
 $("barpaid").style.width = Math.min(paid / cap * 100, 100) + "%";
 $("free").textContent = "свободно мест: " + Math.max(cap - reg, 0);
 $("left").textContent = teams ? "без пары: " + P.filter(p => !p[2]).length : "ждём оплату: " + (reg - paid);
-$("cnt").textContent = paid + " / " + reg + (teams ? " / " + cap : "");
-if (teams) $("cnt").title = "Оплатили / Записались / Максимум";
+$("cnt").textContent = teams ? reg + " / " + cap : paid + " / " + reg;
+if (teams) $("cnt").title = "Записались / Максимум";
 $("plist").style.setProperty("--rows", Math.ceil(cap / 2));
 if (!reg) $("plist").insertAdjacentHTML("beforebegin", '<p class="empty">Пока никто не записался.</p>');
 $("plist").innerHTML = P.map((p, i) =>
-  '<li class="' + (p[1] ? "paid" : "") + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(p[0]) +
-  (teams ? '</span><span class="nm">' + esc(p[2] || "Ищет напарника") : "") +
-  '</span><span class="ck"></span></li>').join("");
+  '<li class="' + (!teams && p[1] ? "paid" : "") + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(p[0]) +
+  (teams ? '</span><span class="nm">' + esc(p[2] || "Ищет напарника") : '</span><span class="ck">') +
+  '</span></li>').join("");
 if (D.qualifiers) {
   $("player-columns").closest(".players").classList.add("is-finals");
   $("registered-title").hidden = false;
