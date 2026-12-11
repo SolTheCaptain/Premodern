@@ -2,7 +2,8 @@ name: Обновление дашей
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,37 * * * *"
+    - cron: "22,52 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -33,7 +34,7 @@ jobs:
           PREMODERN_CSV_2026_12_11: ${{ secrets.PREMODERN_CSV_2026_12_11 }}
           PREMODERN_CSV_2026_12_13: ${{ secrets.PREMODERN_CSV_2026_12_13 }}
           MATS_CSV_2026: ${{ secrets.MATS_CSV_2026 }}
-          REALITY_FRACTURE_CSV: ${{ secrets.REALITY_FRACTURE_CSV }}
+          REUSE_TEAM_DATA: ${{ github.event.schedule == '22,52 * * * *' && '1' || '0' }}
 
       - uses: actions/configure-pages@v5
 

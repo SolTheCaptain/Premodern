@@ -194,6 +194,37 @@ header:has(+ main .is-teams) h1 { flex-wrap: wrap; white-space: normal; }
 @container (max-width: 250px) {
   .gold-button { inline-size: clamp(80px, calc(100cqw - 130px), 104px); padding-inline: 5px; font-size: .85rem; }
 }
+
+.conditions {margin-top:3px;display:grid;grid-template-columns:max-content 1fr;gap:9px 17px;font:15px/1.42 system-ui;}
+.conditions .k {color:var(--gold-soft)}
+.conditions a {color:inherit;text-decoration-color:#9989bb;text-underline-offset:3px}
+.conditions .rule {grid-column:1/-1;border-top:1px solid var(--line);margin:4px 0}
+.conditions .awards {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);background:#100b2066;border:1px solid var(--line);border-radius:9px;padding:10px 0;text-align:center}
+.awards div+div {border-left:1px solid var(--line)}
+.awards small {display:block;color:#c8bedf;font-size:13px}
+.awards b {display:block;color:var(--gold);font:700 24px/1.25 Georgia}
+.conditions .fund {grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.fund h3 {margin:0}
+@container (max-width:380px){.conditions{font-size:14px;gap:7px 10px}.fund h3{font-size:14px}}
+
+.conditions > * {min-width:0;overflow-wrap:anywhere}
+@container (max-width:320px) {
+  .conditions a {font-size:12px}
+  .conditions {gap:6px 9px;font-size:13px}
+  .awards small {font-size:11px}
+  .awards b {font-size:20px}
+}
+@media (min-width:761px) {
+  main:has(.is-teams) .left {overflow-y:auto}
+  main:has(.is-teams) {grid-template-columns:minmax(340px,1fr) minmax(0,2fr)}
+}
+@media (max-width:480px) {
+  main:has(.is-teams) .stat {min-width:0;padding-inline:2px}
+  main:has(.is-teams) .stat .l {font-size:clamp(11px,3.5vw,14px)}
+  .conditions a {text-wrap:balance}
+  .players.is-teams h2 {font-size:1.13rem;letter-spacing:.06em}
+  .is-teams .plist li,.is-teams .team-head {gap:5px;padding-inline:0;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -262,7 +293,7 @@ if (teams) {
   panel.classList.add("is-teams");
   panel.querySelector("h2").firstChild.textContent = "Команды";
   $("plist").insertAdjacentHTML("beforebegin", '<h3 class="team-head"><span></span><span>Голова 1</span><span>Голова 2</span></h3>');
-  $("free").parentElement.insertAdjacentHTML("afterend", '<p class="right" style="white-space:normal">Можно записаться без напарника и добавить его позже. Запись остаётся открытой и после достижения ориентира.</p>');
+  $("free").parentElement.insertAdjacentHTML("afterend", '<p class="right" style="white-space:normal">Можно записаться без напарника и добавить его позже.</p>');
 }
 
 $("h1").innerHTML = esc(D.title) +
@@ -292,21 +323,38 @@ const prizeButton = D.prizes?.length
   ? '<button class="gold-button prize-trigger" id="prize-trigger" type="button" aria-haspopup="dialog" aria-controls="prizes">Призы</button>'
   : "";
 const format = (I.format ? '<span>' + esc(I.format) + '</span>' : "") + prizeButton;
-$("info").innerHTML =
-  (I.address ? '<span class="k">Где</span><span class="v addr" title="' + esc(I.address) + '">' + esc(I.address).replace(/(д|стр|корп)\. /g, "$1.&nbsp;") + "</span>" : "") +
-  (I.when ? '<span class="k">Когда</span><span class="v">' + esc(I.when) + "</span>" : "") +
-  (format ? '<span class="k format-label">' + (I.format ? 'Формат' : '') + '</span><div class="v format-value">' + format + '</div>' : "") +
-  (I.prizes ? '<span class="k">Призы</span><span class="v">' + esc(I.prizes) + "</span>" : "") +
-  (I.price ? '<span class="k">Участие</span><span class="v">' + esc(I.price) + "</span>" : "") +
-  (pay.length ? '<span class="k">Оплата</span><div class="v pay">' + pay.join("<br>") + "</div>" : "");
-
-if (teams && /^https:\/\/yandex\.ru\/maps\//.test(I.map)) {
-  const address = document.querySelector(".addr");
-  const link = document.createElement("a");
-  link.href = I.map;
-  link.style.color = "inherit";
-  link.textContent = address.textContent;
-  address.replaceChildren(link);
+if (teams) {
+  const parts = I.address.match(/^(«.+?»), (.+), (м\. .+)$/);
+  const place = parts ? esc(parts[1] + ", " + parts[3]) + "<br>" + esc(parts[2]).replace("стр. ", "стр.&nbsp;") : esc(I.address);
+  const locationLink = /^https:\/\/yandex\.ru\/maps\//.test(I.map)
+    ? '<a href="' + esc(I.map) + '">' + place + '</a>' : '<span>' + place + '</span>';
+  const when = I.when.replace(/^(\d{2})\.(\d{2})\.(\d{4}) /, (_, d, m, y) =>
+    new Date(+y, +m - 1, +d).toLocaleDateString("ru-RU", {day:"numeric", month:"long", year:"numeric"}).replace(/ г\.$/, "") + " · ");
+  const [kind, boosters] = I.format.split(/\s+(?=\d+\s+бустер)/i, 2);
+  const shares = I.distribution.split(/\s*\/\s*/);
+  const awards = shares.length === 4 ? shares.map((share, i) =>
+    '<div><small>' + (i + 1) + '-е место</small><b>' + esc(share) + '</b></div>').join("") : esc(I.distribution);
+  const cash = I.cash.replace(/^только\s+/i, "").replace(/^./, c => c.toUpperCase());
+  const fund = esc(I.prizes).replace(/^(\d+)(\s|$)/, (_, n) => "<b>" + Number(n).toLocaleString("ru-RU") + "</b> ");
+  $("info").className = "conditions";
+  $("info").innerHTML = `
+    <span class="k">Когда</span><strong>${esc(when)}</strong>
+    <span class="k">Где</span>${locationLink}
+    <div class="rule"></div>
+    <span class="k">Формат</span><span><b>${esc(kind.replace(" Sealed", " · Sealed"))}</b>${boosters ? "<br>" + esc(boosters) : ""}</span>
+    <span class="k">Раунды</span><span>${esc(I.rounds.replace(", ", " → "))}</span>
+    <span class="k">Участие</span><span><b>${esc(I.price)}</b><br>${esc(cash)}</span>
+    <div class="rule"></div>
+    <div class="fund"><h3>Призовой фонд</h3><span>${fund}</span></div>
+    <div class="awards">${awards}</div>`;
+} else {
+  $("info").innerHTML =
+    (I.address ? '<span class="k">Где</span><span class="v addr" title="' + esc(I.address) + '">' + esc(I.address).replace(/(д|стр|корп)\. /g, "$1.&nbsp;") + "</span>" : "") +
+    (I.when ? '<span class="k">Когда</span><span class="v">' + esc(I.when) + "</span>" : "") +
+    (format ? '<span class="k format-label">' + (I.format ? 'Формат' : '') + '</span><div class="v format-value">' + format + '</div>' : "") +
+    (I.prizes ? '<span class="k">Призы</span><span class="v">' + esc(I.prizes) + "</span>" : "") +
+    (I.price ? '<span class="k">Участие</span><span class="v">' + esc(I.price) + "</span>" : "") +
+    (pay.length ? '<span class="k">Оплата</span><div class="v pay">' + pay.join("<br>") + "</div>" : "");
 }
 if (prizeButton) {
   const trigger = $("prize-trigger");
@@ -356,9 +404,10 @@ $("reg").innerHTML = reg + '<span class="cap"> / ' + cap + "</span>";
 $("paid").textContent = paid;
 $("barreg").style.width = Math.min(reg / cap * 100, 100) + "%";
 $("barpaid").style.width = Math.min(paid / cap * 100, 100) + "%";
-$("free").textContent = teams ? "ориентир: " + cap + " команд" : "свободно мест: " + Math.max(cap - reg, 0);
+$("free").textContent = "свободно мест: " + Math.max(cap - reg, 0);
 $("left").textContent = teams ? "без пары: " + P.filter(p => !p[2]).length : "ждём оплату: " + (reg - paid);
-$("cnt").textContent = paid + " / " + reg;
+$("cnt").textContent = paid + " / " + reg + (teams ? " / " + cap : "");
+if (teams) $("cnt").title = "Оплатили / Записались / Максимум";
 $("plist").style.setProperty("--rows", Math.ceil(cap / 2));
 if (!reg) $("plist").insertAdjacentHTML("beforebegin", '<p class="empty">Пока никто не записался.</p>');
 $("plist").innerHTML = P.map((p, i) =>

@@ -278,20 +278,42 @@ def build_mats(out, built):
 
 
 def team_data(rows, built):
-    if rows[0][1:4] != ["Оплата", "Голова 1", "Голова 2"]:
+    if len(rows) < 24 or rows[0][1:4] != ["Оплата", "Голова 1", "Голова 2"]:
         raise ValueError("Проверьте заголовки Main!B1:D1")
     info = parse_fixed_main(rows)
     teams = [[cell(row, 2), cell(row, 1).upper() == "TRUE", cell(row, 3)]
              for row in rows[1:] if cell(row, 2)]
     return {
-        "title": cell(rows[0], 4).removesuffix(" Sealed 2HG"), "event": "Sealed 2HG",
+        "title": cell(rows[0], 4), "event": "",
         "date": info["date"], "built": built, "teamRegistration": True,
         "cap": int(cell(rows[17], 4)), "players": teams,
         "info": {"address": info["address"], "map": cell(rows[2], 4),
                  "when": info["when"], "price": info["price"] + " за команду",
                  "format": info["format"], "cash": cell(rows[15], 4),
-                 "prizes": "Призы и число раундов уточняются"},
+                 "rounds": cell(rows[13], 4), "prizes": cell(rows[21], 4),
+                 "distribution": cell(rows[23], 4)},
     }
+
+
+def load_team_data(t, built):
+    def previous():
+        url = f"https://solthecaptain.github.io/Premodern/TourneyDashes/{t['id']}/teams.json"
+        with urllib.request.urlopen(url, timeout=15) as response:
+            data = json.load(response)
+        if not data.get("teamRegistration") or not isinstance(data.get("players"), list):
+            raise ValueError("Повреждены данные команд")
+        return data
+
+    if os.getenv("REUSE_TEAM_DATA") == "1":
+        try:
+            return previous()
+        except (OSError, ValueError):
+            pass  # При первой публикации файла ещё нет.
+    try:
+        return team_data(fetch_csv(t["csv"]), built)
+    except (OSError, ValueError, csv.Error):
+        print("::warning::Не удалось обновить 2HG из Main. Используем предыдущую публикацию.")
+        return previous()
 
 
 def render_tournament(out, t, template, data):
@@ -301,6 +323,8 @@ def render_tournament(out, t, template, data):
     d = out / t["id"]
     d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(page, encoding="utf-8")
+    if t.get("team_registration"):
+        (d / "teams.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "site") / "TourneyDashes"
@@ -313,12 +337,7 @@ def main():
 
     for t in cfg["tourneys"]:
         if t.get("team_registration"):
-            name = t["csv"].lstrip("$")
-            if SECRETS.get(name) or os.getenv(name):
-                source = secret(t["csv"])
-                data = team_data(fetch_csv(source), built)
-            else:
-                data = json.loads((HERE / t["snapshot"]).read_text(encoding="utf-8"))
+            data = load_team_data(t, built)
             render_tournament(out, t, template, data)
             continue
         source = secret(t["csv"])

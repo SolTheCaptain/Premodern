@@ -26,8 +26,7 @@
     {
       "id": "2027-01-30",
       "team_registration": true,
-      "snapshot": "2027-01-30.json",
-      "csv": "$REALITY_FRACTURE_CSV"
+      "csv": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTM5JJUZ-gWjVL5sk_3jZPUhFnUPXAlOtAqcieKC-cL9-WHRrVvbI7sR4fK29aP_16rAaZKvTpbllEf/pub?gid=0&single=true&output=csv"
     }
   ],
   "_end": "КОНЕЦ ФАЙЛА config.json"
