@@ -153,7 +153,12 @@ a[href], button { cursor: pointer; }
 }
 .players.is-finals .player-columns > section + section { border-left: 1px solid var(--line); padding-left: 12px; }
 .players.is-finals .player-columns h3 { margin-bottom: 8px; }
-.players.is-finals .plist { display: block; }
+.players.is-finals .plist, .players.is-teams .plist { display: block; }
+.is-teams .plist li, .is-teams .team-head { display: grid; grid-template-columns: 2ch 1fr 1fr 17px; gap: 10px; padding: 4px 10px; }
+.is-teams .plist .nm { white-space: normal; overflow-wrap: anywhere; }
+.is-teams .team-head { margin: 0 0 8px; }
+header:has(+ main .is-teams) { flex-wrap: wrap; }
+header:has(+ main .is-teams) h1 { flex-wrap: wrap; white-space: normal; }
 .players.is-finals .plist li { min-height: 1.65em; padding-inline: 6px; }
 /* мобилка: всё в одну колонку, страница скроллится */
 @media (max-width: 760px) {
@@ -251,6 +256,14 @@ const REG_ZONES = [20, 35];  // записались: до 20 синий, до 3
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const I = D.info, P = D.players;
+const teams = D.teamRegistration;
+if (teams) {
+  const panel = $("plist").closest(".players");
+  panel.classList.add("is-teams");
+  panel.querySelector("h2").firstChild.textContent = "Команды";
+  $("plist").insertAdjacentHTML("beforebegin", '<h3 class="team-head"><span></span><span>Голова 1</span><span>Голова 2</span></h3>');
+  $("free").parentElement.insertAdjacentHTML("afterend", '<p class="right" style="white-space:normal">Можно записаться без напарника и добавить его позже. Запись остаётся открытой и после достижения ориентира.</p>');
+}
 
 $("h1").innerHTML = esc(D.title) +
   (D.event ? '<span class="ev">' + esc(D.event) + "</span>" : "") +
@@ -287,6 +300,14 @@ $("info").innerHTML =
   (I.price ? '<span class="k">Участие</span><span class="v">' + esc(I.price) + "</span>" : "") +
   (pay.length ? '<span class="k">Оплата</span><div class="v pay">' + pay.join("<br>") + "</div>" : "");
 
+if (teams && /^https:\/\/yandex\.ru\/maps\//.test(I.map)) {
+  const address = document.querySelector(".addr");
+  const link = document.createElement("a");
+  link.href = I.map;
+  link.style.color = "inherit";
+  link.textContent = address.textContent;
+  address.replaceChildren(link);
+}
 if (prizeButton) {
   const trigger = $("prize-trigger");
   trigger.onclick = () => $("prizes").showModal();
@@ -335,13 +356,14 @@ $("reg").innerHTML = reg + '<span class="cap"> / ' + cap + "</span>";
 $("paid").textContent = paid;
 $("barreg").style.width = Math.min(reg / cap * 100, 100) + "%";
 $("barpaid").style.width = Math.min(paid / cap * 100, 100) + "%";
-$("free").textContent = "свободно мест: " + Math.max(cap - reg, 0);
-$("left").textContent = "ждём оплату: " + (reg - paid);
+$("free").textContent = teams ? "ориентир: " + cap + " команд" : "свободно мест: " + Math.max(cap - reg, 0);
+$("left").textContent = teams ? "без пары: " + P.filter(p => !p[2]).length : "ждём оплату: " + (reg - paid);
 $("cnt").textContent = paid + " / " + reg;
 $("plist").style.setProperty("--rows", Math.ceil(cap / 2));
 if (!reg) $("plist").insertAdjacentHTML("beforebegin", '<p class="empty">Пока никто не записался.</p>');
 $("plist").innerHTML = P.map((p, i) =>
   '<li class="' + (p[1] ? "paid" : "") + '"><span class="no">' + (i + 1) + '</span><span class="nm">' + esc(p[0]) +
+  (teams ? '</span><span class="nm">' + esc(p[2] || "Ищет напарника") : "") +
   '</span><span class="ck"></span></li>').join("");
 if (D.qualifiers) {
   $("player-columns").closest(".players").classList.add("is-finals");

@@ -277,28 +277,30 @@ def build_mats(out, built):
     (target / "index.html").write_text(page, encoding="utf-8")
 
 
-def build_team_page(out, tournament, rows, registration):
+def team_data(rows, built):
+    if rows[0][1:4] != ["Оплата", "Голова 1", "Голова 2"]:
+        raise ValueError("Проверьте заголовки Main!B1:D1")
     info = parse_fixed_main(rows)
-    if registration[0][:3] != ["Голова 1", "Голова 2", "Оплачено за пару"]:
-        raise ValueError("Проверьте заголовки листа Players")
-    teams = []
-    for row in registration[1:]:
-        first = cell(row, 0)
-        if first:
-            partner = cell(row, 1) or "Ищет напарника"
-            paid = "Оплачено" if cell(row, 2).upper() == "TRUE" else "Не подтверждена"
-            teams.append("<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in (first, partner, paid)) + "</tr>")
-    values = {key: html.escape(info[key]) for key in ("qual", "when", "address", "format", "price")}
-    values["payee"] = html.escape(cell(rows[15], 4))
-    map_url = cell(rows[2], 4)
-    values.update(map_url=html.escape(map_url) if map_url.startswith("https://yandex.ru/maps/") else "",
-                  target=html.escape(cell(rows[17], 4)), count=str(len(teams)), teams="".join(teams))
-    template = (HERE / "teams.html").read_text(encoding="utf-8")
-    page = re.sub(r"{{(\w+)}}", lambda match: values[match[1]], template)
-    directory = out / tournament["id"]
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "index.html").write_text(page, encoding="utf-8")
+    teams = [[cell(row, 2), cell(row, 1).upper() == "TRUE", cell(row, 3)]
+             for row in rows[1:] if cell(row, 2)]
+    return {
+        "title": cell(rows[0], 4).removesuffix(" Sealed 2HG"), "event": "Sealed 2HG",
+        "date": info["date"], "built": built, "teamRegistration": True,
+        "cap": int(cell(rows[17], 4)), "players": teams,
+        "info": {"address": info["address"], "map": cell(rows[2], 4),
+                 "when": info["when"], "price": info["price"] + " за команду",
+                 "format": info["format"], "cash": cell(rows[15], 4),
+                 "prizes": "Призы и число раундов уточняются"},
+    }
 
+
+def render_tournament(out, t, template, data):
+    page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+    page_title = " ".join(filter(None, (data["title"], data["event"], data["date"]))) or "Турнир"
+    page = page.replace("<title>Турнир</title>", f"<title>{html.escape(page_title)}</title>")
+    d = out / t["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(page, encoding="utf-8")
 
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "site") / "TourneyDashes"
@@ -310,16 +312,17 @@ def main():
     built = datetime.now(MSK).strftime("%d.%m %H:%M")
 
     for t in cfg["tourneys"]:
-        if t.get("snapshot") and not os.getenv(t["csv"].lstrip("$")):
-            directory = out / t["id"]
-            directory.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(HERE / t["snapshot"], directory / "index.html")
+        if t.get("team_registration"):
+            name = t["csv"].lstrip("$")
+            if SECRETS.get(name) or os.getenv(name):
+                source = secret(t["csv"])
+                data = team_data(fetch_csv(source), built)
+            else:
+                data = json.loads((HERE / t["snapshot"]).read_text(encoding="utf-8"))
+            render_tournament(out, t, template, data)
             continue
         source = secret(t["csv"])
         rows = fetch_csv(source)
-        if t.get("team_registration"):
-            build_team_page(out, t, rows, fetch_csv(source, t["players_gid"]))
-            continue
         finalists = None
         if t.get("legacy_main"):
             info = parse_legacy_main(rows)
@@ -350,12 +353,8 @@ def main():
                 print(f"{t['id']}: вкладку Prizes не удалось прочитать ({error})")
             else:
                 data["prizes"] = prize_images(prizes, out, t["id"])
-        page = template.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
-        page_title = " ".join(filter(None, (title, date))) or "Турнир"
-        page = page.replace("<title>Турнир</title>", f"<title>{html.escape(page_title)}</title>")
-        d = out / t["id"]
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page, encoding="utf-8")
+        render_tournament(out, t, template, data)
+
         n = len(players)
         summary = f"{n} {plural(n, 'игрок', 'игрока', 'игроков')}, оплатили {sum(p[1] for p in players)}, лимит {cap}"
         if not t.get("legacy_main"):

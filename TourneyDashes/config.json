@@ -26,8 +26,7 @@
     {
       "id": "2027-01-30",
       "team_registration": true,
-      "snapshot": "2027-01-30.html",
-      "players_gid": 68190529,
+      "snapshot": "2027-01-30.json",
       "csv": "$REALITY_FRACTURE_CSV"
     }
   ],
