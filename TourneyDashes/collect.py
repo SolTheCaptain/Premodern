@@ -291,7 +291,8 @@ def team_data(rows, built):
                  "when": info["when"], "price": info["price"] + " за команду",
                  "format": info["format"], "cash": cell(rows[15], 4),
                  "rounds": cell(rows[13], 4), "prizes": cell(rows[21], 4),
-                 "distribution": cell(rows[23], 4)},
+                 "distribution": cell(rows[23], 4),
+                 "judge": cell(rows[25], 4) if len(rows) >= 26 else ""},
     }
 
 

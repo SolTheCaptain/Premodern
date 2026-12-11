@@ -345,6 +345,7 @@ if (teams) {
     <div class="rule"></div>
     <span class="k">Формат</span><span><b>${esc(kind.replace(" Sealed", " · Sealed"))}</b>${boosters ? "<br>" + esc(boosters) : ""}</span>
     <span class="k">Раунды</span><span>${esc(I.rounds.replace(", ", " → "))}</span>
+    ${I.judge ? '<span class="k">Судья</span><span>' + esc(I.judge) + '</span>' : ''}
     <span class="k">Участие</span><span><b>${esc(I.price)}</b><br>${esc(cash)}</span>
     <div class="rule"></div>
     <div class="fund"><h3>Призовой фонд</h3><span>${fund}</span></div>
